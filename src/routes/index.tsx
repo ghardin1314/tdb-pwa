@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import type { PersistedSyncedHandle } from '#/db/persisted-synced-todos'
-import { createPersistedSyncedTodos } from '#/db/persisted-synced-todos'
-import { PersistedSyncedTodoDemo } from '#/components/PersistedSyncedTodoDemo'
+import { createPersistedSyncedCollections } from '#/db/persisted-synced-todos'
+import { ProjectDemo } from '#/components/ProjectDemo'
 
 export const Route = createFileRoute(`/`)({
   component: Home,
@@ -16,7 +16,7 @@ function Home() {
     let disposed = false
     let currentHandle: PersistedSyncedHandle | null = null
 
-    createPersistedSyncedTodos()
+    createPersistedSyncedCollections()
       .then((h) => {
         if (disposed) {
           h.close()
@@ -27,7 +27,7 @@ function Home() {
       })
       .catch((err) => {
         if (!disposed) {
-          console.error(`Failed to initialize persisted+synced todos:`, err)
+          console.error(`Failed to initialize collections:`, err)
           setError(
             err instanceof Error
               ? err.message
@@ -56,7 +56,7 @@ function Home() {
                   Initialization Failed
                 </h2>
                 <p className="text-[var(--sea-ink-soft)]">
-                  Persisted + synced collection could not be initialized.
+                  Collections could not be initialized.
                 </p>
               </div>
             </div>
@@ -90,7 +90,7 @@ function Home() {
 
   return (
     <main className="page-wrap py-8">
-      <PersistedSyncedTodoDemo handle={handle} />
+      <ProjectDemo handle={handle} />
     </main>
   )
 }

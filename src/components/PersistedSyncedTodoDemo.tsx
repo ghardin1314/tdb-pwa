@@ -5,10 +5,11 @@ import { createPersistedSyncedTodoActions } from '#/db/persisted-synced-todos'
 
 interface Props {
   handle: PersistedSyncedHandle
+  projectId: string
 }
 
-export function PersistedSyncedTodoDemo({ handle }: Props) {
-  const { collection, executor } = handle
+export function PersistedSyncedTodoDemo({ handle, projectId }: Props) {
+  const { todosCollection, executor } = handle
   const [newTodoText, setNewTodoText] = useState(``)
   const [error, setError] = useState<string | null>(null)
   const [isOnline, setIsOnline] = useState(
@@ -17,13 +18,14 @@ export function PersistedSyncedTodoDemo({ handle }: Props) {
   const [pendingCount, setPendingCount] = useState(0)
 
   const actions = useMemo(
-    () => createPersistedSyncedTodoActions(executor, collection),
-    [executor, collection],
+    () => createPersistedSyncedTodoActions(executor, todosCollection),
+    [executor, todosCollection],
   )
 
   const { data: todoList = [], isLoading } = useLiveQuery((q) =>
     q
-      .from({ todo: collection })
+      .from({ todo: todosCollection })
+      .where(({ todo }) => todo.projectId === projectId)
       .orderBy(({ todo }) => todo.createdAt, `desc`),
   )
 
@@ -54,7 +56,7 @@ export function PersistedSyncedTodoDemo({ handle }: Props) {
     if (!newTodoText.trim()) return
     try {
       setError(null)
-      actions.addTodo(newTodoText)
+      actions.addTodo({ text: newTodoText, projectId })
       setNewTodoText(``)
     } catch (err) {
       setError(err instanceof Error ? err.message : `Failed to add todo`)

@@ -9,54 +9,87 @@ import {
 import type { PendingMutation } from "@tanstack/db";
 import {
   IndexedDBAdapter,
+  NonRetriableError,
   startOfflineExecutor,
 } from "@tanstack/offline-transactions";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import { createCollection } from "@tanstack/react-db";
+import { ORPCError } from "@orpc/client";
 import { z } from "zod";
+
+function isNonRetriable(err: unknown): boolean {
+  return err instanceof ORPCError && err.status >= 400 && err.status < 500;
+}
+
+function toNonRetriable(err: unknown): never {
+  throw new NonRetriableError(
+    err instanceof Error ? err.message : `Sync failed permanently`,
+  );
+}
 
 const { queryClient } = getContext();
 
+// --- Types ---
+
 export type Todo = {
   id: string;
+  projectId: string;
   text: string;
   completed: boolean;
   createdAt: string;
   updatedAt: string;
 };
 
-// Schema — ISO strings for dates (SQLite-friendly)
+export type Project = {
+  id: string;
+  name: string;
+  shouldFail: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+// --- Schemas ---
+
 const todoSchema = z.object({
   id: z.string(),
+  projectId: z.string(),
   text: z.string(),
   completed: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
 
+const projectSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  shouldFail: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+// --- Handle type ---
+
 export type PersistedSyncedHandle = Awaited<
-  ReturnType<typeof createPersistedSyncedTodos>
+  ReturnType<typeof createPersistedSyncedCollections>
 >;
 
-export async function createPersistedSyncedTodos() {
-  // 1. Open browser SQLite database backed by OPFS
-  const database = await openBrowserWASQLiteOPFSDatabase({
+export async function createPersistedSyncedCollections() {
+  // Separate OPFS databases per collection — the OPFS worker SQLite
+  // doesn't support concurrent transactions on a single connection,
+  // so sharing one db causes "transaction within a transaction" errors.
+  const todosDb = await openBrowserWASQLiteOPFSDatabase({
     databaseName: `persisted-synced-todos.sqlite`,
   });
-
-  // 2. Multi-tab coordinator via BroadcastChannel + Web Locks
-  const coordinator = new BrowserCollectionCoordinator({
+  const todosCoordinator = new BrowserCollectionCoordinator({
     dbName: `persisted-synced-todos`,
   });
 
-  // 3. Create persistence layer (browser wa-sqlite ↔ OPFS)
-  const persistence = createBrowserWASQLitePersistence<Todo, string>({
-    database,
-    coordinator,
+  // --- Todos collection ---
+  const todosPersistence = createBrowserWASQLitePersistence<Todo, string>({
+    database: todosDb,
+    coordinator: todosCoordinator,
   });
-
-  // 4. Query sync options — fetches from server via TanStack Query
-  const queryOpts = queryCollectionOptions({
+  const todosQueryOpts = queryCollectionOptions({
     id: `persisted-synced-todos-collection`,
     queryClient,
     queryKey: [`persisted-synced-todos`],
@@ -65,18 +98,49 @@ export async function createPersistedSyncedTodos() {
     schema: todoSchema,
     refetchInterval: 5000,
   });
-
-  // 5. Compose: query sync wrapped in persisted collection
-  const collection = createCollection({
+  const todosCollection = createCollection({
     ...persistedCollectionOptions({
-      ...queryOpts,
-      persistence,
-      schemaVersion: 1,
+      ...todosQueryOpts,
+      persistence: todosPersistence,
+      schemaVersion: 2,
     }),
     schema: todoSchema,
   });
 
-  // 6. Sync function to push mutations to the backend
+  // --- Projects collection ---
+  const projectsDb = await openBrowserWASQLiteOPFSDatabase({
+    databaseName: `persisted-synced-projects.sqlite`,
+  });
+  const projectsCoordinator = new BrowserCollectionCoordinator({
+    dbName: `persisted-synced-projects`,
+  });
+  const projectsPersistence = createBrowserWASQLitePersistence<
+    Project,
+    string
+  >({
+    database: projectsDb,
+    coordinator: projectsCoordinator,
+  });
+  const projectsQueryOpts = queryCollectionOptions({
+    id: `persisted-synced-projects-collection`,
+    queryClient,
+    queryKey: [`persisted-synced-projects`],
+    queryFn: () => client.listProjects({}),
+    getKey: (item) => item.id,
+    schema: projectSchema,
+    refetchInterval: 5000,
+  });
+  const projectsCollection = createCollection({
+    ...persistedCollectionOptions({
+      ...projectsQueryOpts,
+      persistence: projectsPersistence,
+      schemaVersion: 1,
+    }),
+    schema: projectSchema,
+  });
+
+  // --- Sync functions ---
+
   async function syncTodos({
     transaction,
   }: {
@@ -84,44 +148,93 @@ export async function createPersistedSyncedTodos() {
     idempotencyKey: string;
   }) {
     for (const mutation of transaction.mutations) {
-      switch (mutation.type) {
-        case `insert`: {
-          const todo = mutation.modified as Todo;
-          await client.createTodo({
-            id: todo.id,
-            text: todo.text,
-            completed: todo.completed,
-          });
-          break;
+      try {
+        switch (mutation.type) {
+          case `insert`: {
+            const todo = mutation.modified as Todo;
+            await client.createTodo({
+              id: todo.id,
+              projectId: todo.projectId,
+              text: todo.text,
+              completed: todo.completed,
+            });
+            break;
+          }
+          case `update`: {
+            const todo = mutation.modified as Todo;
+            await client.updateTodo({
+              id: todo.id,
+              projectId: todo.projectId,
+              text: todo.text,
+              completed: todo.completed,
+            });
+            break;
+          }
+          case `delete`: {
+            const id = (mutation.original as Todo).id;
+            await client.deleteTodo({ id });
+            break;
+          }
         }
-
-        case `update`: {
-          const todo = mutation.modified as Todo;
-          await client.updateTodo({
-            id: todo.id,
-            text: todo.text,
-            completed: todo.completed,
-          });
-          break;
-        }
-
-        case `delete`: {
-          const id = (mutation.original as Todo).id;
-          await client.deleteTodo({ id });
-          break;
-        }
+      } catch (err) {
+        if (isNonRetriable(err)) toNonRetriable(err);
+        throw err;
       }
     }
-
-    await collection.utils.refetch();
+    await todosCollection.utils.refetch();
   }
 
-  // 7. Offline executor — queues mutations in IndexedDB outbox
+  async function syncProjects({
+    transaction,
+  }: {
+    transaction: { mutations: Array<PendingMutation> };
+    idempotencyKey: string;
+  }) {
+    for (const mutation of transaction.mutations) {
+      try {
+        switch (mutation.type) {
+          case `insert`: {
+            const project = mutation.modified as Project;
+            await client.createProject({
+              id: project.id,
+              name: project.name,
+              shouldFail: project.shouldFail,
+            });
+            break;
+          }
+          case `update`: {
+            const project = mutation.modified as Project;
+            await client.updateProject({
+              id: project.id,
+              name: project.name,
+              shouldFail: project.shouldFail,
+            });
+            break;
+          }
+          case `delete`: {
+            const id = (mutation.original as Project).id;
+            await client.deleteProject({ id });
+            break;
+          }
+        }
+      } catch (err) {
+        if (isNonRetriable(err)) toNonRetriable(err);
+        throw err;
+      }
+    }
+    await projectsCollection.utils.refetch();
+  }
+
+  // --- Single shared executor ---
   const executor = startOfflineExecutor({
-    collections: { todos: collection },
+    collections: {
+      todos: todosCollection,
+      projects: projectsCollection,
+    },
     storage: new IndexedDBAdapter(`persisted-synced-offline`, `transactions`),
     mutationFns: {
       syncTodos,
+      syncProjects,
     },
     onLeadershipChange: (isLeader) => {
       console.log(`[Persisted+Sync] Leadership:`, isLeader);
@@ -141,26 +254,32 @@ export async function createPersistedSyncedTodos() {
   });
 
   return {
-    collection,
+    todosCollection,
+    projectsCollection,
     executor,
     close: () => {
       executor.dispose();
-      coordinator.dispose();
-      database.close?.();
+      todosCoordinator.dispose();
+      projectsCoordinator.dispose();
+      todosDb.close?.();
+      projectsDb.close?.();
     },
   };
 }
 
+// --- Todo actions ---
+
 export function createPersistedSyncedTodoActions(
   executor: PersistedSyncedHandle[`executor`],
-  collection: PersistedSyncedHandle[`collection`],
+  collection: PersistedSyncedHandle[`todosCollection`],
 ) {
   const addTodo = executor.createOfflineAction({
     mutationFnName: `syncTodos`,
-    onMutate: (text: string) => {
+    onMutate: ({ text, projectId }: { text: string; projectId: string }) => {
       const now = new Date().toISOString();
       const newTodo: Todo = {
         id: crypto.randomUUID(),
+        projectId,
         text: text.trim(),
         completed: false,
         createdAt: now,
@@ -196,4 +315,46 @@ export function createPersistedSyncedTodoActions(
   });
 
   return { addTodo, toggleTodo, deleteTodo };
+}
+
+// --- Project actions ---
+
+export function createProjectActions(
+  executor: PersistedSyncedHandle[`executor`],
+  collection: PersistedSyncedHandle[`projectsCollection`],
+) {
+  const addProject = executor.createOfflineAction({
+    mutationFnName: `syncProjects`,
+    onMutate: ({
+      name,
+      shouldFail,
+    }: {
+      name: string;
+      shouldFail: boolean;
+    }) => {
+      const now = new Date().toISOString();
+      const newProject: Project = {
+        id: crypto.randomUUID(),
+        name: name.trim(),
+        shouldFail,
+        createdAt: now,
+        updatedAt: now,
+      };
+      collection.insert(newProject);
+      return newProject;
+    },
+  });
+
+  const deleteProject = executor.createOfflineAction({
+    mutationFnName: `syncProjects`,
+    onMutate: (id: string) => {
+      const project = collection.get(id);
+      if (project) {
+        collection.delete(id);
+      }
+      return project;
+    },
+  });
+
+  return { addProject, deleteProject };
 }

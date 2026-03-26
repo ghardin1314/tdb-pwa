@@ -7,7 +7,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { onError } from '@orpc/server'
 import { OpenAPIReferencePlugin } from '@orpc/openapi/plugins'
 
-import { TodoSchema } from '#/orpc/schema'
+import { TodoSchema, ProjectSchema } from '#/orpc/schema'
 import router from '#/orpc/router'
 
 const handler = new OpenAPIHandler(router, {
@@ -29,6 +29,7 @@ const handler = new OpenAPIHandler(router, {
         },
         commonSchemas: {
           Todo: { schema: TodoSchema },
+          Project: { schema: ProjectSchema },
           UndefinedError: { error: 'UndefinedError' },
         },
         security: [{ bearerAuth: [] }],
