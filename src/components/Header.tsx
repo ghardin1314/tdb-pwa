@@ -78,6 +78,13 @@ export default function Header() {
           >
             wa-sqlite
           </Link>
+          <Link
+            to="/persisted-synced"
+            className="nav-link"
+            activeProps={{ className: 'nav-link is-active' }}
+          >
+            Persisted+Sync
+          </Link>
         </div>
       </nav>
     </header>

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WaSqliteRouteImport } from './routes/wa-sqlite'
+import { Route as PersistedSyncedRouteImport } from './routes/persisted-synced'
 import { Route as LocalstorageRouteImport } from './routes/localstorage'
 import { Route as IndexeddbRouteImport } from './routes/indexeddb'
 import { Route as IndexRouteImport } from './routes/index'
@@ -21,6 +22,11 @@ import { Route as ApiRpcSplatRouteImport } from './routes/api.rpc.$'
 const WaSqliteRoute = WaSqliteRouteImport.update({
   id: '/wa-sqlite',
   path: '/wa-sqlite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PersistedSyncedRoute = PersistedSyncedRouteImport.update({
+  id: '/persisted-synced',
+  path: '/persisted-synced',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LocalstorageRoute = LocalstorageRouteImport.update({
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/indexeddb': typeof IndexeddbRoute
   '/localstorage': typeof LocalstorageRoute
+  '/persisted-synced': typeof PersistedSyncedRoute
   '/wa-sqlite': typeof WaSqliteRoute
   '/api/$': typeof ApiSplatRoute
   '/api/todos': typeof ApiTodosRouteWithChildren
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/indexeddb': typeof IndexeddbRoute
   '/localstorage': typeof LocalstorageRoute
+  '/persisted-synced': typeof PersistedSyncedRoute
   '/wa-sqlite': typeof WaSqliteRoute
   '/api/$': typeof ApiSplatRoute
   '/api/todos': typeof ApiTodosRouteWithChildren
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/indexeddb': typeof IndexeddbRoute
   '/localstorage': typeof LocalstorageRoute
+  '/persisted-synced': typeof PersistedSyncedRoute
   '/wa-sqlite': typeof WaSqliteRoute
   '/api/$': typeof ApiSplatRoute
   '/api/todos': typeof ApiTodosRouteWithChildren
@@ -96,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/indexeddb'
     | '/localstorage'
+    | '/persisted-synced'
     | '/wa-sqlite'
     | '/api/$'
     | '/api/todos'
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/indexeddb'
     | '/localstorage'
+    | '/persisted-synced'
     | '/wa-sqlite'
     | '/api/$'
     | '/api/todos'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/'
     | '/indexeddb'
     | '/localstorage'
+    | '/persisted-synced'
     | '/wa-sqlite'
     | '/api/$'
     | '/api/todos'
@@ -127,6 +139,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   IndexeddbRoute: typeof IndexeddbRoute
   LocalstorageRoute: typeof LocalstorageRoute
+  PersistedSyncedRoute: typeof PersistedSyncedRoute
   WaSqliteRoute: typeof WaSqliteRoute
   ApiSplatRoute: typeof ApiSplatRoute
   ApiTodosRoute: typeof ApiTodosRouteWithChildren
@@ -140,6 +153,13 @@ declare module '@tanstack/react-router' {
       path: '/wa-sqlite'
       fullPath: '/wa-sqlite'
       preLoaderRoute: typeof WaSqliteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/persisted-synced': {
+      id: '/persisted-synced'
+      path: '/persisted-synced'
+      fullPath: '/persisted-synced'
+      preLoaderRoute: typeof PersistedSyncedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/localstorage': {
@@ -210,6 +230,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   IndexeddbRoute: IndexeddbRoute,
   LocalstorageRoute: LocalstorageRoute,
+  PersistedSyncedRoute: PersistedSyncedRoute,
   WaSqliteRoute: WaSqliteRoute,
   ApiSplatRoute: ApiSplatRoute,
   ApiTodosRoute: ApiTodosRouteWithChildren,

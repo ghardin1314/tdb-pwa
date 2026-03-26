@@ -20,7 +20,7 @@ function Home() {
         </p>
       </section>
 
-      <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mt-8 grid gap-4 sm:grid-cols-2">
         <Link to="/indexeddb">
           <article className="island-shell feature-card rise-in rounded-2xl p-5 cursor-pointer" style={{ animationDelay: `80ms` }}>
             <div className="flex items-center gap-2 mb-3">
@@ -103,7 +103,41 @@ function Home() {
         </Link>
       </section>
 
-      <section className="island-shell mt-8 rounded-2xl p-6 rise-in" style={{ animationDelay: `350ms` }}>
+      <section className="mt-8 grid gap-4 sm:grid-cols-2">
+        <Link to="/persisted-synced">
+          <article className="island-shell feature-card rise-in rounded-2xl p-5 cursor-pointer border-2 border-[var(--lagoon)] sm:col-span-2" style={{ animationDelay: `350ms` }}>
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-sm font-bold rounded-lg bg-gradient-to-r from-[rgba(79,184,178,0.2)] to-emerald-100 text-[var(--lagoon-deep)] dark:from-[rgba(79,184,178,0.15)] dark:to-emerald-900/30 px-2 py-0.5">SQL+</span>
+              <h2 className="text-base font-semibold text-[var(--sea-ink)]">
+                Persisted + Synced
+              </h2>
+              <span className="text-xs px-2 py-0.5 bg-[rgba(79,184,178,0.14)] text-[var(--lagoon-deep)] rounded-full">
+                FULL STACK
+              </span>
+            </div>
+            <p className="m-0 text-sm text-[var(--sea-ink-soft)] mb-3">
+              The complete package: SQLite OPFS persistence + server sync via TanStack Query +
+              offline transaction outbox. Data survives reloads, syncs when online, queues when offline.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <span className="px-2 py-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 text-xs rounded">
+                SQLite OPFS
+              </span>
+              <span className="px-2 py-1 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 text-xs rounded">
+                Server Sync
+              </span>
+              <span className="px-2 py-1 bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 text-xs rounded">
+                Offline Outbox
+              </span>
+              <span className="px-2 py-1 bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300 text-xs rounded">
+                Multi-tab
+              </span>
+            </div>
+          </article>
+        </Link>
+      </section>
+
+      <section className="island-shell mt-8 rounded-2xl p-6 rise-in" style={{ animationDelay: `440ms` }}>
         <p className="island-kicker mb-4">Features Demonstrated</p>
         <div className="grid md:grid-cols-2 gap-6">
           <div>
