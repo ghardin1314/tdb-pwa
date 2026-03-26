@@ -1,6 +1,15 @@
-import { addTodo, listTodos } from './todos'
+import {
+  listTodos,
+  getTodo,
+  createTodo,
+  updateTodo,
+  deleteTodo,
+} from './todos'
 
 export default {
   listTodos,
-  addTodo,
+  getTodo,
+  createTodo,
+  updateTodo,
+  deleteTodo,
 }

@@ -1,20 +1,59 @@
 import { os } from '@orpc/server'
 import * as z from 'zod'
+import { TodoSchema } from '#/orpc/schema'
+import { todoDb } from '#/db/server-sqlite'
 
-const todos = [
-  { id: 1, name: 'Get groceries' },
-  { id: 2, name: 'Buy a new phone' },
-  { id: 3, name: 'Finish the project' },
-]
+export const listTodos = os
+  .route({ method: 'GET', path: '/todos' })
+  .output(z.array(TodoSchema))
+  .handler(() => {
+    return todoDb.getAll()
+  })
 
-export const listTodos = os.input(z.object({})).handler(() => {
-  return todos
-})
-
-export const addTodo = os
-  .input(z.object({ name: z.string() }))
+export const getTodo = os
+  .route({ method: 'GET', path: '/todos/{id}' })
+  .input(z.object({ id: z.string() }))
+  .output(TodoSchema)
   .handler(({ input }) => {
-    const newTodo = { id: todos.length + 1, name: input.name }
-    todos.push(newTodo)
-    return newTodo
+    const todo = todoDb.getById(input.id)
+    if (!todo) throw new Error('Todo not found')
+    return todo
+  })
+
+export const createTodo = os
+  .route({ method: 'POST', path: '/todos' })
+  .input(
+    z.object({
+      id: z.string().optional(),
+      text: z.string().min(1),
+      completed: z.boolean().optional(),
+    }),
+  )
+  .output(TodoSchema)
+  .handler(({ input }) => {
+    return todoDb.create(input)
+  })
+
+export const updateTodo = os
+  .route({ method: 'PUT', path: '/todos/{id}' })
+  .input(
+    z.object({
+      id: z.string(),
+      text: z.string().optional(),
+      completed: z.boolean().optional(),
+    }),
+  )
+  .output(TodoSchema.nullable())
+  .handler(({ input }) => {
+    const { id, ...updates } = input
+    return todoDb.update(id, updates)
+  })
+
+export const deleteTodo = os
+  .route({ method: 'DELETE', path: '/todos/{id}' })
+  .input(z.object({ id: z.string() }))
+  .output(z.object({ success: z.boolean() }))
+  .handler(({ input }) => {
+    todoDb.delete(input.id)
+    return { success: true }
   })

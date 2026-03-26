@@ -10,9 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiTodosRouteImport } from './routes/api/todos'
 import { Route as ApiSplatRouteImport } from './routes/api.$'
-import { Route as ApiTodosTodoIdRouteImport } from './routes/api/todos.$todoId'
 import { Route as ApiRpcSplatRouteImport } from './routes/api.rpc.$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -20,20 +18,10 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiTodosRoute = ApiTodosRouteImport.update({
-  id: '/api/todos',
-  path: '/api/todos',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
-} as any)
-const ApiTodosTodoIdRoute = ApiTodosTodoIdRouteImport.update({
-  id: '/$todoId',
-  path: '/$todoId',
-  getParentRoute: () => ApiTodosRoute,
 } as any)
 const ApiRpcSplatRoute = ApiRpcSplatRouteImport.update({
   id: '/api/rpc/$',
@@ -44,43 +32,30 @@ const ApiRpcSplatRoute = ApiRpcSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
-  '/api/todos': typeof ApiTodosRouteWithChildren
   '/api/rpc/$': typeof ApiRpcSplatRoute
-  '/api/todos/$todoId': typeof ApiTodosTodoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
-  '/api/todos': typeof ApiTodosRouteWithChildren
   '/api/rpc/$': typeof ApiRpcSplatRoute
-  '/api/todos/$todoId': typeof ApiTodosTodoIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
-  '/api/todos': typeof ApiTodosRouteWithChildren
   '/api/rpc/$': typeof ApiRpcSplatRoute
-  '/api/todos/$todoId': typeof ApiTodosTodoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/$' | '/api/todos' | '/api/rpc/$' | '/api/todos/$todoId'
+  fullPaths: '/' | '/api/$' | '/api/rpc/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/$' | '/api/todos' | '/api/rpc/$' | '/api/todos/$todoId'
-  id:
-    | '__root__'
-    | '/'
-    | '/api/$'
-    | '/api/todos'
-    | '/api/rpc/$'
-    | '/api/todos/$todoId'
+  to: '/' | '/api/$' | '/api/rpc/$'
+  id: '__root__' | '/' | '/api/$' | '/api/rpc/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiSplatRoute: typeof ApiSplatRoute
-  ApiTodosRoute: typeof ApiTodosRouteWithChildren
   ApiRpcSplatRoute: typeof ApiRpcSplatRoute
 }
 
@@ -93,26 +68,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/todos': {
-      id: '/api/todos'
-      path: '/api/todos'
-      fullPath: '/api/todos'
-      preLoaderRoute: typeof ApiTodosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/$': {
       id: '/api/$'
       path: '/api/$'
       fullPath: '/api/$'
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/api/todos/$todoId': {
-      id: '/api/todos/$todoId'
-      path: '/$todoId'
-      fullPath: '/api/todos/$todoId'
-      preLoaderRoute: typeof ApiTodosTodoIdRouteImport
-      parentRoute: typeof ApiTodosRoute
     }
     '/api/rpc/$': {
       id: '/api/rpc/$'
@@ -124,22 +85,9 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface ApiTodosRouteChildren {
-  ApiTodosTodoIdRoute: typeof ApiTodosTodoIdRoute
-}
-
-const ApiTodosRouteChildren: ApiTodosRouteChildren = {
-  ApiTodosTodoIdRoute: ApiTodosTodoIdRoute,
-}
-
-const ApiTodosRouteWithChildren = ApiTodosRoute._addFileChildren(
-  ApiTodosRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiSplatRoute: ApiSplatRoute,
-  ApiTodosRoute: ApiTodosRouteWithChildren,
   ApiRpcSplatRoute: ApiRpcSplatRoute,
 }
 export const routeTree = rootRouteImport

@@ -6,7 +6,7 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "vite dev --port 3000",
+    "dev": "vite dev --port 3737",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run"
@@ -33,6 +33,7 @@
     "@tanstack/react-router-ssr-query": "latest",
     "@tanstack/react-start": "latest",
     "@tanstack/router-plugin": "^1.132.0",
+    "better-sqlite3": "^12.8.0",
     "lucide-react": "^0.545.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -45,6 +46,7 @@
     "@tanstack/devtools-vite": "latest",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.0",
+    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.10.2",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
@@ -60,7 +62,8 @@
     "onlyBuiltDependencies": [
       "esbuild",
       "lightningcss",
-      "@journeyapps/wa-sqlite"
+      "@journeyapps/wa-sqlite",
+      "better-sqlite3"
     ]
   }
 }

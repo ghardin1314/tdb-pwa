@@ -1,4 +1,5 @@
 import { getContext } from "#/integrations/tanstack-query/root-provider";
+import { client } from "#/orpc/client";
 import {
   BrowserCollectionCoordinator,
   createBrowserWASQLitePersistence,
@@ -23,31 +24,6 @@ export type Todo = {
   createdAt: string;
   updatedAt: string;
 };
-
-async function fetchWithRetry(
-  url: string,
-  options: RequestInit = {},
-  retryConfig: { retries?: number; delay?: number; backoff?: number } = {},
-): Promise<Response> {
-  const { retries = 6, delay = 1000, backoff = 2 } = retryConfig;
-
-  for (let i = 0; i <= retries; i++) {
-    try {
-      const response = await fetch(url, options);
-      if (response.ok || response.status === 404) return response;
-
-    } catch (error) {
-      if (i >= retries) throw error;
-    }
-
-    if (i < retries) {
-      const currentDelay = delay * Math.pow(backoff, i);
-      await new Promise((resolve) => setTimeout(resolve, currentDelay));
-    }
-  }
-
-  throw new Error(`Failed to fetch ${url} after ${retries} retries.`);
-}
 
 // Schema — ISO strings for dates (SQLite-friendly)
 const todoSchema = z.object({
@@ -84,13 +60,7 @@ export async function createPersistedSyncedTodos() {
     id: `persisted-synced-todos-collection`,
     queryClient,
     queryKey: [`persisted-synced-todos`],
-    queryFn: async (): Promise<Array<Todo>> => {
-      const response = await fetchWithRetry(`/api/todos`);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch todos: ${response.status}`);
-      }
-      return response.json();
-    },
+    queryFn: () => client.listTodos({}),
     getKey: (item) => item.id,
     schema: todoSchema,
     refetchInterval: 5000,
@@ -109,67 +79,35 @@ export async function createPersistedSyncedTodos() {
   // 6. Sync function to push mutations to the backend
   async function syncTodos({
     transaction,
-    idempotencyKey,
   }: {
     transaction: { mutations: Array<PendingMutation> };
     idempotencyKey: string;
   }) {
-    const mutations = transaction.mutations;
-
-    for (const mutation of mutations) {
+    for (const mutation of transaction.mutations) {
       switch (mutation.type) {
         case `insert`: {
-          const todoData = mutation.modified as Todo;
-          const response = await fetchWithRetry(`/api/todos`, {
-            method: `POST`,
-            headers: {
-              "Content-Type": `application/json`,
-              "Idempotency-Key": idempotencyKey,
-            },
-            body: JSON.stringify({
-              id: todoData.id,
-              text: todoData.text,
-              completed: todoData.completed,
-            }),
+          const todo = mutation.modified as Todo;
+          await client.createTodo({
+            id: todo.id,
+            text: todo.text,
+            completed: todo.completed,
           });
-          if (!response.ok) {
-            throw new Error(`Failed to sync insert: ${response.statusText}`);
-          }
           break;
         }
 
         case `update`: {
-          const todoData = mutation.modified as Partial<Todo>;
-          const id = (mutation.modified as Todo).id;
-          const response = await fetchWithRetry(`/api/todos/${id}`, {
-            method: `PUT`,
-            headers: {
-              "Content-Type": `application/json`,
-              "Idempotency-Key": idempotencyKey,
-            },
-            body: JSON.stringify({
-              text: todoData.text,
-              completed: todoData.completed,
-            }),
+          const todo = mutation.modified as Todo;
+          await client.updateTodo({
+            id: todo.id,
+            text: todo.text,
+            completed: todo.completed,
           });
-          if (!response.ok) {
-            throw new Error(`Failed to sync update: ${response.statusText}`);
-          }
           break;
         }
 
         case `delete`: {
           const id = (mutation.original as Todo).id;
-          const response = await fetchWithRetry(`/api/todos/${id}`, {
-            method: `DELETE`,
-            headers: {
-              "Idempotency-Key": idempotencyKey,
-            },
-          });
-          // 404 is fine — the todo is already gone
-          if (!response.ok && response.status !== 404) {
-            throw new Error(`Failed to sync delete: ${response.statusText}`);
-          }
+          await client.deleteTodo({ id });
           break;
         }
       }
