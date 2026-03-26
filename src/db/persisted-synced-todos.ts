@@ -34,16 +34,9 @@ async function fetchWithRetry(
   for (let i = 0; i <= retries; i++) {
     try {
       const response = await fetch(url, options);
-      if (response.ok) return response;
+      if (response.ok || response.status === 404) return response;
 
-      console.warn(
-        `Fetch attempt ${i + 1} failed with status: ${response.status}. Retrying...`,
-      );
     } catch (error) {
-      console.error(
-        `Fetch attempt ${i + 1} failed due to a network error:`,
-        error,
-      );
       if (i >= retries) throw error;
     }
 
@@ -173,7 +166,8 @@ export async function createPersistedSyncedTodos() {
               "Idempotency-Key": idempotencyKey,
             },
           });
-          if (!response.ok) {
+          // 404 is fine — the todo is already gone
+          if (!response.ok && response.status !== 404) {
             throw new Error(`Failed to sync delete: ${response.statusText}`);
           }
           break;

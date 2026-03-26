@@ -86,22 +86,6 @@ export function PersistedSyncedTodoDemo({ handle }: Props) {
   return (
     <div className="max-w-2xl mx-auto p-6">
       <div className="island-shell rounded-2xl p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <span className="text-lg font-bold rounded-lg bg-gradient-to-r from-[rgba(79,184,178,0.2)] to-emerald-100 text-[var(--lagoon-deep)] dark:from-[rgba(79,184,178,0.15)] dark:to-emerald-900/30 px-2.5 py-1">
-            SQL+
-          </span>
-          <div>
-            <h2 className="text-2xl font-bold text-[var(--sea-ink)]">
-              Persisted + Synced Demo
-            </h2>
-            <p className="text-[var(--sea-ink-soft)]">
-              SQLite OPFS persistence + server sync + offline transaction queue.
-              Data survives reloads AND syncs with the server.
-            </p>
-          </div>
-        </div>
-
-        {/* Status indicators */}
         <div className="flex flex-wrap gap-3 mb-6 text-sm">
           <div
             className={`flex items-center gap-2 px-3 py-1 rounded-full ${
@@ -114,24 +98,6 @@ export function PersistedSyncedTodoDemo({ handle }: Props) {
               className={`w-2 h-2 rounded-full ${isOnline ? `bg-green-500` : `bg-red-500`}`}
             />
             {isOnline ? `Online` : `Offline`}
-          </div>
-
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
-            <div className="w-2 h-2 rounded-full bg-emerald-500" />
-            SQLite OPFS Active
-          </div>
-
-          <div
-            className={`flex items-center gap-2 px-3 py-1 rounded-full ${
-              executor.isOfflineEnabled
-                ? `bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300`
-                : `bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300`
-            }`}
-          >
-            <div
-              className={`w-2 h-2 rounded-full ${executor.isOfflineEnabled ? `bg-blue-500` : `bg-gray-500`}`}
-            />
-            {executor.isOfflineEnabled ? `Offline Queue Enabled` : `Online Only`}
           </div>
 
           {pendingCount > 0 && (
@@ -214,26 +180,6 @@ export function PersistedSyncedTodoDemo({ handle }: Props) {
               </div>
             ))
           )}
-        </div>
-
-        <div className="mt-6 p-4 bg-[var(--surface)] rounded-md border border-[var(--line)]">
-          <h3 className="font-medium text-[var(--sea-ink)] mb-2">
-            What makes this different?
-          </h3>
-          <ul className="text-sm text-[var(--sea-ink-soft)] space-y-1.5 list-disc pl-4">
-            <li>
-              <strong>SQLite OPFS</strong> — data persisted in a real SQLite DB in the browser via Web Worker
-            </li>
-            <li>
-              <strong>Server sync</strong> — polls the server every 5s via TanStack Query
-            </li>
-            <li>
-              <strong>Offline outbox</strong> — mutations queued in IndexedDB when offline, replayed with retry on reconnect
-            </li>
-            <li>
-              <strong>Survives everything</strong> — refresh the page, go offline, close the tab. Data is always there.
-            </li>
-          </ul>
         </div>
       </div>
     </div>

@@ -71,19 +71,5 @@ export const todoService = {
     todosStore.clear()
   },
 
-  async withDelay<T>(fn: () => T, delay = 500): Promise<T> {
-    await new Promise((resolve) => setTimeout(resolve, delay))
-    return fn()
-  },
-
-  simulateFailure(probability = 0.2): void {
-    if (Math.random() < probability) {
-      throw new Error(`Simulated network failure`)
-    }
-  },
 }
 
-// Add some initial data for demo
-todoService.create({ text: `Learn TanStack DB` })
-todoService.create({ text: `Build offline-first app` })
-todoService.create({ text: `Test multi-tab coordination`, completed: true })

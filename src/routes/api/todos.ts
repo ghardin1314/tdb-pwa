@@ -14,10 +14,7 @@ function json(data: unknown, init?: ResponseInit) {
 
 async function handleGet() {
   try {
-    const todos = await todoService.withDelay(() => {
-      todoService.simulateFailure(0.1)
-      return todoService.getAll()
-    })
+    const todos = todoService.getAll()
     return json(todos)
   } catch (error) {
     console.error(`Error fetching todos:`, error)
@@ -33,20 +30,10 @@ async function handlePost({ request }: { request: Request }) {
       return json({ error: `Todo text is required` }, { status: 400 })
     }
 
-    const todo = await todoService.withDelay(() => {
-      todoService.simulateFailure(0.15)
-      return todoService.create(body)
-    })
-
+    const todo = todoService.create(body)
     return json(todo, { status: 201 })
   } catch (error) {
     console.error(`Error creating todo:`, error)
-    if (error instanceof Error && error.message.includes(`Simulated`)) {
-      return json(
-        { error: `Network error - please try again` },
-        { status: 503 },
-      )
-    }
     return json({ error: `Failed to create todo` }, { status: 500 })
   }
 }
