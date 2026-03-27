@@ -74,20 +74,20 @@ export type PersistedSyncedHandle = Awaited<
 >;
 
 export async function createPersistedSyncedCollections() {
-  // Separate OPFS databases per collection — the OPFS worker SQLite
-  // doesn't support concurrent transactions on a single connection,
-  // so sharing one db causes "transaction within a transaction" errors.
-  const todosDb = await openBrowserWASQLiteOPFSDatabase({
-    databaseName: `persisted-synced-todos.sqlite`,
+  // Shared OPFS database + coordinator for all collections
+  // BUG: causes "cannot start a transaction within a transaction" when
+  // two collections concurrently acquireLeadership on the same connection.
+  const database = await openBrowserWASQLiteOPFSDatabase({
+    databaseName: `persisted-synced.sqlite`,
   });
-  const todosCoordinator = new BrowserCollectionCoordinator({
-    dbName: `persisted-synced-todos`,
+  const coordinator = new BrowserCollectionCoordinator({
+    dbName: `persisted-synced`,
   });
 
   // --- Todos collection ---
   const todosPersistence = createBrowserWASQLitePersistence<Todo, string>({
-    database: todosDb,
-    coordinator: todosCoordinator,
+    database,
+    coordinator,
   });
   const todosQueryOpts = queryCollectionOptions({
     id: `persisted-synced-todos-collection`,
@@ -108,18 +108,12 @@ export async function createPersistedSyncedCollections() {
   });
 
   // --- Projects collection ---
-  const projectsDb = await openBrowserWASQLiteOPFSDatabase({
-    databaseName: `persisted-synced-projects.sqlite`,
-  });
-  const projectsCoordinator = new BrowserCollectionCoordinator({
-    dbName: `persisted-synced-projects`,
-  });
   const projectsPersistence = createBrowserWASQLitePersistence<
     Project,
     string
   >({
-    database: projectsDb,
-    coordinator: projectsCoordinator,
+    database,
+    coordinator,
   });
   const projectsQueryOpts = queryCollectionOptions({
     id: `persisted-synced-projects-collection`,
@@ -259,10 +253,8 @@ export async function createPersistedSyncedCollections() {
     executor,
     close: () => {
       executor.dispose();
-      todosCoordinator.dispose();
-      projectsCoordinator.dispose();
-      todosDb.close?.();
-      projectsDb.close?.();
+      coordinator.dispose();
+      database.close?.();
     },
   };
 }
